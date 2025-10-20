@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Anime Portal — LoFi Sakura • Auto Wallpapers</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+  :root{
+    --accent:#8b5cf6; --accent-glow:#c084fc; --text-dark:#f5f5f7; --text-light:#202020;
+  }
+
+  html,body{height:100%;margin:0;font-family:"Poppins",sans-serif;overflow-x:hidden;}
+  body{
+    color:var(--text-dark);
+    transition: background-image 1.1s ease, background-color 0.6s ease, color .4s ease;
+    background-position:center;background-size:cover;background-repeat:no-repeat;
+    background-color:#0a0029;
+  }
+  body.light{ color:var(--text-light); background-color:#f5f6fb; }
+
+  /* Header */
+  header{ text-align:center; padding:56px 18px 36px; z-index:5; position:relative;}
+  header h1{ margin:0 0 12px; font-size:2.4rem; color:white; text-shadow:0 0 20px var(--accent-glow); }
+
+  /* Controls */
+  #controls{ position:fixed; top:18px; right:18px; z-index:60; display:flex; gap:10px; flex-direction:column;}
+  .ctl{ width:48px;height:48px;border-radius:50%; display:flex;align-items:center;justify-content:center;
+        background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); cursor:pointer; font-size:20px;
+        box-shadow:0 4px 18px rgba(0,0,0,0.25); color:white; }
+  .ctl.playing{ animation: pulse 2s infinite; color:#ffb6c1; }
+  @keyframes pulse{ 0%,100%{transform:scale(1);box-shadow:0 0 20px rgba(192,132,252,0.8)} 50%{transform:scale(1.08);box-shadow:0 0 34px rgba(255,182,193,1);} }
+
+  /* Now playing mini */
+  #nowPlaying{ position:fixed; right:20px; bottom:20px; z-index:70; display:flex; gap:12px; align-items:center;
+               background:rgba(10,10,20,0.6); padding:10px 14px; border-radius:12px; color:white; font-size:14px;
+               backdrop-filter: blur(8px); opacity:0; pointer-events:none; transition:opacity .6s;}
+  #nowPlaying.show{ opacity:1; pointer-events:auto; }
+  .bars{ display:flex; align-items:flex-end; gap:4px; height:18px; }
+  .bar{ width:4px; background:var(--accent-glow); border-radius:4px; height:5px; animation:eq 1s infinite ease-in-out; }
+  .bar:nth-child(2){animation-delay:.18s;} .bar:nth-child(3){animation-delay:.34s;} .bar:nth-child(4){animation-delay:.5s;}
+  @keyframes eq{ 0%,100%{height:6px;} 50%{height:18px;} }
+
+  main{ max-width:1200px; margin:28px auto; padding:0 18px 80px; position:relative; z-index:5; }
+  #searchBar{ display:flex; gap:10px; justify-content:center; margin-bottom:28px; flex-wrap:wrap; }
+  #searchBar input{ padding:10px 14px; width:320px; border-radius:10px; border:1px solid rgba(255,255,255,0.12);
+                    background:rgba(255,255,255,0.06); color:white; outline:none; }
+  body.light #searchBar input{ background:rgba(0,0,0,0.04); color:#222; }
+
+  #gallery{ display:grid; gap:20px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+
+  .anime-card{ background:rgba(255,255,255,0.06); border-radius:16px; overflow:hidden; backdrop-filter:blur(10px); box-shadow:0 8px 30px rgba(0,0,0,0.35); transition:transform .25s, box-shadow .25s;}
+  .anime-card:hover{ transform:translateY(-8px); box-shadow:0 18px 46px rgba(0,0,0,0.45); }
+  .anime-card img{ width:100%; height:320px; object-fit:cover; display:block;}
+  .anime-card .meta{ padding:12px 14px; color:#eaeafd; }
+  .anime-card h3{ margin:0 0 8px; color:var(--accent-glow); font-size:1.05rem; }
+  .anime-card p{ margin:0 0 10px; color:#ddd; font-size:.92rem; line-height:1.35; }
+  .anime-card a{ display:inline-block; text-decoration:none; background:var(--accent); color:white; padding:8px 12px; border-radius:8px; font-weight:600; }
+
+  footer{ text-align:center; padding:30px 12px; color:rgba(255,255,255,0.78); font-size:14px; }
+
+  /* Particles canvas sits behind UI */
+  canvas#bgParticles{ position:fixed; inset:0; z-index:2; pointer-events:none; }
+</style>
+</head>
+<body>
+  <!-- floating sakura/stars -->
+  <canvas id="bgParticles"></canvas>
+
+  <!-- controls -->
+  <div id="controls">
+    <div id="musicToggle" class="ctl" title="Toggle music">🎵</div>
+    <div id="modeToggle" class="ctl" title="Toggle light/dark">🌓</div>
+  </div>
+
+  <!-- now playing -->
+  <div id="nowPlaying">
+    <div class="bars"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+    <div>Now Playing: <strong>Sakura Lofi (Pixabay)</strong></div>
+  </div>
+
+  <!-- audio (Pixabay / royalty-free) -->
+  <audio id="bgMusic" loop muted>
+    <!-- Pixabay lo-fi sample (royalty-free). Replace if you prefer another track from Pixabay/Incompetech/etc. -->
+    <source src="https://cdn.pixabay.com/download/audio/2023/05/15/audio_64a6d8de8a.mp3?filename=sakura-lofi-piano-143258.mp3" type="audio/mpeg">
+    <!-- Note: If this link stops working you can pick another Pixabay track and paste its MP3 URL here. -->
+  </audio>
+
+  <header>
+    <h1>🌸 Anime Portal — LoFi Sakura • Auto Wallpapers</h1>
+    <button onclick="suggestSite()">Suggest Anime Website</button>
+    <a id="animeLink" href="#" target="_blank" style="display:block;margin-top:10px;color:#fff;font-weight:600"></a>
+  </header>
+
+  <main>
+    <div id="searchBar">
+      <input id="searchInput" placeholder="Search anime (e.g. Naruto, One Piece, Demon Slayer)" />
+      <button onclick="searchAnime()">Search</button>
+      <button onclick="loadTopAnime()">Top Anime</button>
+    </div>
+
+    <section id="gallery" aria-live="polite"></section>
+  </main>
+
+  <footer>Music (Pixabay) • Wallpapers (Unsplash queries) • Jikan API for anime demos</footer>
+
+<script>
+/* -------------------------
+   Wallpaper rotation (Unsplash queries)
+   - Unsplash Source API lets you request random images by query:
+     https://source.unsplash.com/{width}x{height}/?query1,query2
+   - Unsplash photos are free to use (check Unsplash license if you need commercial/redistribution).
+   ------------------------- */
+const wallpaperQueries = [
+  'naruto,anime,scenery',
+  'demon-slayer,anime,landscape',
+  'your-name,sky,cinematic',
+  'attack-on-titan,epic,landscape',
+  'japanese-scene,anime,city',
+  'studio-ghibli,scenery,anime',
+  'one-piece,ship,sea',
+  'japan,cherry-blossom,park',
+  'anime-sky,clouds,sunset'
+];
+
+let wallpaperIndex = 0;
+const rotationIntervalMs = 15000; // 15s
+function setWallpaperFromQuery(q){
+  // Unsplash Source endpoint: returns a random image matching the query
+  const url = `https://source.unsplash.com/1920x1080/?${encodeURIComponent(q)}`;
+  // Preload for smooth fade
+  const img = new Image();
+  img.onload = () => {
+    document.body.style.backgroundImage = `url('${img.src}')`;
+  };
+  img.src = url + `&sig=${Date.now()}`; // sig to reduce caching collisions
+}
+
+function rotateWallpapers(){
+  setWallpaperFromQuery(wallpaperQueries[wallpaperIndex]);
+  wallpaperIndex = (wallpaperIndex + 1) % wallpaperQueries.length;
+}
+
+rotateWallpapers();
+const wallpaperTimer = setInterval(rotateWallpapers, rotationIntervalMs);
+
+/* -------------------------
+   Particles (sakura / stars) using canvas
+   ------------------------- */
+const canvas = document.getElementById('bgParticles');
+const ctx = canvas.getContext('2d');
+let W = innerWidth, H = innerHeight;
+canvas.width = W; canvas.height = H;
+window.addEventListener('resize', ()=>{ W = canvas.width = innerWidth; H = canvas.height = innerHeight; initParticles(); });
+
+let particles = [];
+function initParticles(){
+  particles = [];
+  const count = Math.round(Math.min(120, Math.max(40, (W*H)/(1400*800) * 70)));
+  for(let i=0;i<count;i++){
+    particles.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      r: Math.random()*2+0.8,
+      dx: (Math.random()-0.5)*0.4,
+      dy: 0.6 + Math.random()*0.8,
+      color: Math.random()>0.5 ? '#ffb6c1' : '#c084fc',
+      sway: Math.random()*1.2
+    });
+  }
+}
+initParticles();
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  for(const p of particles){
+    ctx.beginPath();
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 8;
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fill();
+    // motion
+    p.x += p.dx + Math.sin(p.sway + p.y*0.001)*0.4;
+    p.y += p.dy;
+    if(p.y > H + 10) { p.y = -10; p.x = Math.random()*W; }
+    if(p.x > W + 10) p.x = -10;
+    if(p.x < -10) p.x = W + 10;
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* -------------------------
+   Music control: fade in/out, autoplay-on-interaction
+   ------------------------- */
+const bgMusic = document.getElementById('bgMusic');
+const musicToggle = document.getElementById('musicToggle');
+const nowPlaying = document.getElementById('nowPlaying');
+let playing = false;
+
+function fadeAudio(audio, fadeIn = true, duration=1500){
+  const step = 50;
+  const delta = step/duration;
+  if(fadeIn){
+    try {
+      audio.volume = 0;
+      audio.muted = false;
+      const prom = audio.play();
+      // some browsers return promise; ignore rejection (autoplay policy handled via user-interaction logic below)
+    } catch(e){}
+    const interval = setInterval(()=> {
+      audio.volume = Math.min(1, audio.volume + delta);
+      if(audio.volume >= 1) clearInterval(interval);
+    }, step);
+  } else {
+    const interval = setInterval(()=> {
+      audio.volume = Math.max(0, audio.volume - delta);
+      if(audio.volume <= 0){ clearInterval(interval); audio.pause(); }
+    }, step);
+  }
+}
+
+musicToggle.addEventListener('click', ()=> {
+  if(playing){
+    fadeAudio(bgMusic, false);
+    musicToggle.classList.remove('playing');
+    nowPlaying.classList.remove('show');
+  } else {
+    fadeAudio(bgMusic, true);
+    musicToggle.classList.add('playing');
+    nowPlaying.classList.add('show');
+  }
+  playing = !playing;
+});
+
+// auto start softly after first user interaction (compatible with autoplay policy)
+function enableAutoStart(){
+  if(!playing){
+    fadeAudio(bgMusic, true, 2000);
+    musicToggle.classList.add('playing');
+    nowPlaying.classList.add('show');
+    playing = true;
+    document.removeEventListener('click', enableAutoStart);
+    document.removeEventListener('scroll', enableAutoStart);
+  }
+}
+document.addEventListener('click', enableAutoStart, {passive:true});
+document.addEventListener('scroll', enableAutoStart, {passive:true});
+
+/* -------------------------
+   Light/dark toggle
+   ------------------------- */
+const modeToggle = document.getElementById('modeToggle');
+modeToggle.addEventListener('click', ()=> document.body.classList.toggle('light') );
+
+/* -------------------------
+   Anime website recommender
+   ------------------------- */
+const animeSites = [
+  {name:'Crunchyroll', url:'https://www.crunchyroll.com'},
+  {name:'Funimation', url:'https://www.funimation.com'},
+  {name:'AniList', url:'https://anilist.co'},
+  {name:'MyAnimeList', url:'https://myanimelist.net'},
+  {name:'Anime-Planet', url:'https://www.anime-planet.com'},
+  {name:'HIDIVE', url:'https://www.hidive.com'}
+];
+function suggestSite(){
+  const s = animeSites[Math.floor(Math.random()*animeSites.length)];
+  const a = document.getElementById('animeLink');
+  a.textContent = s.name; a.href = s.url;
+}
+
+/* -------------------------
+   Jikan API: fetch & display anime demos
+   ------------------------- */
+const gallery = document.getElementById('gallery');
+
+async function loadTopAnime(){
+  await fetchAndDisplay('https://api.jikan.moe/v4/top/anime?limit=12');
+}
+async function searchAnime(){
+  const q = document.getElementById('searchInput').value.trim();
+  if(!q) return alert('Please enter an anime name.');
+  await fetchAndDisplay(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=12`);
+}
+
+async function fetchAndDisplay(url){
+  gallery.innerHTML = `<p style="color:#fff;padding:12px">Loading…</p>`;
+  try{
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('API error');
+    const data = await res.json();
+    displayAnime(data.data || []);
+  }catch(err){
+    gallery.innerHTML = `<p style="color:salmon;padding:12px">Failed to load anime.</p>`;
+    console.error(err);
+  }
+}
+
+function displayAnime(items){
+  if(!items.length){ gallery.innerHTML = `<p style="color:#fff;padding:12px">No results.</p>`; return; }
+  gallery.innerHTML = items.map(a => {
+    const img = a.images?.jpg?.large_image_url || a.images?.jpg?.image_url || '';
+    const synopsis = a.synopsis ? (a.synopsis.length>140 ? a.synopsis.slice(0,140)+'…' : a.synopsis) : 'No synopsis available.';
+    return `<article class="anime-card">
+      <img src="${img}" alt="${escapeHtml(a.title)}"/>
+      <div class="meta">
+        <h3>${escapeHtml(a.title)}</h3>
+        <p>${escapeHtml(synopsis)}</p>
+        <a href="${a.url}" target="_blank" rel="noreferrer">View on MyAnimeList</a>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+// small helper to avoid injecting HTML
+function escapeHtml(s){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+// load initial top anime
+loadTopAnime();
+
+/* optional: pause wallpaper rotation while user focuses input */
+const searchInput = document.getElementById('searchInput');
+let rotationPaused = false;
+searchInput.addEventListener('focus', ()=> { rotationPaused = true; clearInterval(wallpaperTimer); });
+searchInput.addEventListener('blur', ()=> { if(!rotationPaused) return; rotationPaused = false; setInterval(rotateWallpapers, rotationIntervalMs); });
+
+</script>
+</body>
+</html>
